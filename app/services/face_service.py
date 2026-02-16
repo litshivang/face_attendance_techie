@@ -1,0 +1,134 @@
+import numpy as np
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+
+from app.domain.employee import Employee
+from app.infrastructure.repositories import EmployeeRepository
+from app.ml.face_pipeline import FacePipeline
+from app.core.config import settings
+
+
+class FaceService:
+    def __init__(self) -> None:
+        self._repo = EmployeeRepository()
+        self._pipeline: FacePipeline | None = None
+
+    def _get_pipeline(self) -> FacePipeline:
+        if self._pipeline is None:
+            self._pipeline = FacePipeline()
+        return self._pipeline
+
+    async def enroll(
+        self,
+        db: AsyncSession,
+        employee_id: str,
+        employee_name: str | None,
+        image: np.ndarray,
+    ) -> None:
+        existing = await self._repo.get_by_id(db, employee_id)
+        if existing:
+            raise ValueError(
+                f"Employee with id '{employee_id}' already exists. Use /update."
+            )
+
+        pipeline = self._get_pipeline()
+        embedding = pipeline.extract_embedding_strict(image).astype(np.float32)
+        embedding /= np.linalg.norm(embedding)
+
+        employee = Employee(
+            employee_id=employee_id,
+            name=employee_name,
+            embedding=embedding.tobytes(),
+        )
+
+        await self._repo.add(db, employee)
+        await db.commit()
+
+    async def recognize(
+        self,
+        db: AsyncSession,
+        image: np.ndarray,
+    ) -> Employee | None:
+        pipeline = self._get_pipeline()
+        query_embedding = pipeline.extract_embedding_strict(image).astype(np.float32)
+        query_embedding /= np.linalg.norm(query_embedding)
+
+        result = await db.execute(select(Employee))
+        employees = result.scalars().all()
+
+        if not employees:
+            return None
+
+        stored_embeddings = np.array(
+            [
+                np.frombuffer(emp.embedding, dtype=np.float32)
+                / np.linalg.norm(np.frombuffer(emp.embedding, dtype=np.float32))
+                for emp in employees
+            ],
+            dtype=np.float32,
+        )
+
+        scores = stored_embeddings @ query_embedding
+        best_index = int(scores.argmax())
+
+        if scores[best_index] < settings.RECOGNITION_THRESHOLD:
+            return None
+
+        return employees[best_index]
+
+    async def update(
+        self,
+        db: AsyncSession,
+        employee_id: str,
+        name: str | None,
+        image: np.ndarray,
+    ) -> None:
+        result = await db.execute(
+            select(Employee).where(Employee.employee_id == employee_id)
+        )
+        employee = result.scalar_one_or_none()
+
+        if employee is None:
+            raise ValueError("Employee not found")
+
+        pipeline = self._get_pipeline()
+        new_embedding = pipeline.extract_embedding_strict(image).astype(np.float32)
+        new_embedding /= np.linalg.norm(new_embedding)
+
+        old_embedding = np.frombuffer(employee.embedding, dtype=np.float32)
+        old_embedding /= np.linalg.norm(old_embedding)
+
+        similarity = float(old_embedding @ new_embedding)
+        if similarity < settings.RECOGNITION_THRESHOLD:
+            raise ValueError("Face mismatch. Update not allowed")
+
+        employee.embedding = new_embedding.tobytes()
+        if name:
+            employee.name = name
+
+        await db.commit()
+
+    async def delete(
+        self,
+        db: AsyncSession,
+        employee_id: str,
+    ) -> None:
+        result = await db.execute(
+            select(Employee).where(Employee.employee_id == employee_id)
+        )
+        employee = result.scalar_one_or_none()
+
+        if employee is None:
+            raise ValueError("Employee not found")
+
+        await db.delete(employee)
+        await db.commit()
+
+    async def list_employees(self, db: AsyncSession):
+        result = await db.execute(
+            select(Employee.employee_id, Employee.name)
+        )
+        return [
+            {"employee_id": row.employee_id, "name": row.name}
+            for row in result.all()
+        ]
