@@ -16,3 +16,5 @@ pydantic-settings==2.2.1
 
 python-multipart
 python-dotenv==1.0.1
+
+py-eureka-client

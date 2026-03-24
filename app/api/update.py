@@ -4,6 +4,8 @@ import cv2
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.infrastructure.database import get_db
 from app.services.face_service import FaceService
+from app.core.response import success_response, error_response
+
 
 router = APIRouter()
 service = FaceService()
@@ -25,6 +27,6 @@ async def update_employee(
     try:
         await service.update(db, employee_id, employee_name, image)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        return error_response(str(e), 400)
 
-    return {"status": "success", "message": "Employee updated"}
+    return success_response("Employee updated")

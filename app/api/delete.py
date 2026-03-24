@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.infrastructure.database import get_db
 from app.services.face_service import FaceService
+from app.core.response import success_response, error_response
+
 
 router = APIRouter()
 service = FaceService()
@@ -15,9 +17,8 @@ async def delete_employee(
     try:
         await service.delete(db, employee_id)
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        return error_response(str(exc), 404)
 
-    return {
-        "status": "success",
-        "message": f"Employee {employee_id} deleted"
-    }
+    return success_response(
+        f"Employee {employee_id} deleted"
+    )

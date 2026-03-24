@@ -8,19 +8,28 @@ from app.ml.model_loader import ensure_model_exists
 from app.infrastructure.database import engine
 from app.domain.base import Base
 
+from app.infrastructure.eureka import register_with_eureka, stop_eureka
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # 🔹 Startup
     ensure_model_exists()
 
+    # 🔹 Register with Eureka
+    try:
+        await register_with_eureka()
+    except Exception:
+        pass
+
     # 🔹 Create DB tables (idempotent)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
     yield
-    # 🔹 Shutdown (nothing required)
 
+    # 🔹 Shutdown
+    await stop_eureka()
 
 app = FastAPI(
     title="Face Attendance System",

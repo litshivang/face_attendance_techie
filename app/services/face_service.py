@@ -132,3 +132,34 @@ class FaceService:
             {"employee_id": row.employee_id, "name": row.name}
             for row in result.all()
         ]
+
+    def extract_embedding_for_enroll(self, image: np.ndarray) -> np.ndarray:
+        pipeline = self._get_pipeline()
+
+        embedding = pipeline.extract_embedding_strict(image).astype(np.float32)
+        embedding /= np.linalg.norm(embedding)
+
+        return embedding
+
+
+    async def enroll_with_embedding(
+        self,
+        db: AsyncSession,
+        employee_id: str,
+        employee_name: str | None,
+        embedding: np.ndarray,
+    ) -> None:
+        existing = await self._repo.get_by_id(db, employee_id)
+        if existing:
+            raise ValueError(
+                f"Employee with id '{employee_id}' already exists. Use /update."
+            )
+
+        employee = Employee(
+            employee_id=employee_id,
+            name=employee_name,
+            embedding=embedding.tobytes(),
+        )
+
+        await self._repo.add(db, employee)
+        await db.commit()

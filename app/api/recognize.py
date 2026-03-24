@@ -4,6 +4,8 @@ import cv2
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.infrastructure.database import get_db
 from app.services.face_service import FaceService
+from app.core.response import success_response, error_response
+
 
 router = APIRouter()
 service = FaceService()
@@ -20,10 +22,16 @@ async def recognize(
     )
     employee = await service.recognize(db, image)
     if not employee:
-        return {"recognized": False}
+        return success_response(
+            "No match found",
+            {"recognized": False}
+        )
 
-    return {
-        "recognized": True,
-        "employee_id": employee.employee_id,
-        "name": employee.name
-    }
+    return success_response(
+        "Employee recognized",
+        {
+            "recognized": True,
+            "employee_id": employee.employee_id,
+            "name": employee.name
+        }
+    )

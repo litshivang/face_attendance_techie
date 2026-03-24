@@ -1,16 +1,27 @@
-from typing import Any, Dict, Tuple
+from typing import Any, Dict
 
-def make_response(
-    code: int,
-    message: str,
-    status: int,
-    flag: bool,
+
+def success_response(
+    message: str = "Success",
     data: Any = None,
-) -> Tuple[Dict[str, Any], int]:
+    code: int = 200,
+) -> Dict:
     return {
-        "code": code,
-        "message": message,
-        "status": status,
-        "flag": flag,
+        "responseCode": code,
+        "responseMessage": message,
+        "success": True,
         "data": data,
-    }, status
+    }
+
+
+def error_response(
+    message: str = "Error",
+    code: int = 400,
+    data: Any = None,
+) -> Dict:
+    return {
+        "responseCode": code,
+        "responseMessage": message,
+        "success": False,
+        "data": data,
+    }

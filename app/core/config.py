@@ -4,15 +4,22 @@ import os
 
 
 class Settings(BaseSettings):
-    # DATABASE_URL: str     # DEV
+    # --- Database ---
     DATABASE_URL: str = os.getenv("DATABASE_URL")  # PROD
 
+    # --- Model ---
     MODEL_PATH: Path = Path("model/buffalo_l/glintr100.onnx")
     IMAGE_UPLOAD_DIR: Path = Path("uploads")
 
+    # --- Recognition ---
     RECOGNITION_THRESHOLD: float = 0.45
     MIN_FACE_SIZE: int = 50
     MIN_SHARPNESS: float = 25.0
+
+    # --- Eureka (ADD THIS BLOCK HERE) ---
+    EUREKA_SERVER: str = "http://localhost:8761/eureka"
+    SERVICE_NAME: str = "FACE-SERVICE"
+    SERVICE_PORT: int = 8000
 
     class Config:
         env_file = ".env"
@@ -20,5 +27,4 @@ class Settings(BaseSettings):
 
 settings = Settings()
 settings.IMAGE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-
-
+ 
