@@ -15,9 +15,6 @@ async def list_employees(
 ):
     employees = await service.list_employees(db)
     return success_response(
-        "Employees fetched",
-        {
-            "count": len(employees),
-            "employees": employees
-        }
+        "Success",
+        employees
     )

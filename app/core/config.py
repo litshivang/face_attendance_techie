@@ -17,9 +17,9 @@ class Settings(BaseSettings):
     MIN_SHARPNESS: float = 25.0
 
     # --- Eureka (ADD THIS BLOCK HERE) ---
-    EUREKA_SERVER: str = "http://localhost:8761/eureka"
-    SERVICE_NAME: str = "FACE-SERVICE"
-    SERVICE_PORT: int = 8000
+    EUREKA_SERVER: str = " http://103.251.215.11:9003/eureka"
+    SERVICE_NAME: str = "fuzionhr-face-recognition"
+    SERVICE_PORT: int = 6390 
 
     class Config:
         env_file = ".env"

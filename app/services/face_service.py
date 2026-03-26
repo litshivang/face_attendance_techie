@@ -124,14 +124,38 @@ class FaceService:
         await db.delete(employee)
         await db.commit()
 
+    def _split_name(self, full_name: str | None):
+        if not full_name:
+            return None, None, None
+
+        parts = full_name.strip().split()
+
+        if len(parts) == 1:
+            return parts[0], None, None
+        if len(parts) == 2:
+            return parts[0], None, parts[1]
+
+        return parts[0], " ".join(parts[1:-1]), parts[-1]
+
+
     async def list_employees(self, db: AsyncSession):
         result = await db.execute(
             select(Employee.employee_id, Employee.name)
         )
-        return [
-            {"employee_id": row.employee_id, "name": row.name}
-            for row in result.all()
-        ]
+
+        employees = []
+
+        for row in result.all():
+            first, middle, last = self._split_name(row.name)
+
+            employees.append({
+                "id": row.employee_id,
+                "firstName": first,
+                "middleName": middle,
+                "lastName": last
+            })
+
+        return employees
 
     def extract_embedding_for_enroll(self, image: np.ndarray) -> np.ndarray:
         pipeline = self._get_pipeline()
