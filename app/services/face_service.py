@@ -130,12 +130,23 @@ class FaceService:
 
         parts = full_name.strip().split()
 
+        # 🔹 Remove employee code (TBxxxx / TB-xxxx)
+        if parts and parts[0].startswith("TB"):
+            parts = parts[1:]
+
+        # 🔹 Remove dash
+        if parts and parts[0] == "-":
+            parts = parts[1:]
+
+        if not parts:
+            return None, None, None
+
         if len(parts) == 1:
             return parts[0], None, None
-        if len(parts) == 2:
+        elif len(parts) == 2:
             return parts[0], None, parts[1]
-
-        return parts[0], " ".join(parts[1:-1]), parts[-1]
+        else:
+            return parts[0], parts[1], parts[-1]
 
 
     async def list_employees(self, db: AsyncSession):
